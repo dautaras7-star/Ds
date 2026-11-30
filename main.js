@@ -44,9 +44,18 @@ function prepareWorkspace() {
   for (const d of ['jobs', 'results', 'media']) fs.mkdirSync(path.join(dir, d), { recursive: true });
   // Refresh the worker instructions on every start so app updates ship new rules.
   fs.copyFileSync(path.join(__dirname, 'worker', 'CLAUDE.md'), path.join(dir, 'CLAUDE.md'));
+  // fs.cpSync can't read from inside the packed app (app.asar), so copy file by file.
+  const copyDir = (src, dst) => {
+    fs.mkdirSync(dst, { recursive: true });
+    for (const name of fs.readdirSync(src)) {
+      const from = path.join(src, name), to = path.join(dst, name);
+      if (fs.statSync(from).isDirectory()) copyDir(from, to); else fs.writeFileSync(to, fs.readFileSync(from));
+    }
+  };
+  try { writePlaybook(); } catch (err) { log('playbook: ' + err); }
   const skillsSrc = path.join(__dirname, 'worker', 'skills');
-  if (fs.existsSync(skillsSrc)) fs.cpSync(skillsSrc, path.join(dir, '.claude', 'skills'), { recursive: true, force: true });
-  writePlaybook();
+  try { if (fs.existsSync(skillsSrc)) { copyDir(skillsSrc, path.join(dir, '.claude', 'skills')); log('skills copied: ' + fs.readdirSync(skillsSrc).join(', ')); } }
+  catch (err) { log('skills copy failed: ' + err); }
 }
 function writePlaybook() {
   const pb = readSettings().playbook || '';
