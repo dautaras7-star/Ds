@@ -630,6 +630,13 @@ ipcMain.handle('claude:terminal', (_e, mode) => {
   const exe = resolveClaude();
   const sub = mode === 'token' ? ' setup-token' : '';
   if (process.platform === 'win32') {
+    if (exe === 'claude') {
+      // Claude Code isn't installed on this PC yet: install it, then start it, in a PowerShell window.
+      const ps = `Write-Host 'Installing Claude Code...' -ForegroundColor Cyan; irm https://claude.ai/install.ps1 | iex; Write-Host ''; Write-Host 'Done. Claude Code is starting: type /login and press Enter, then sign in.' -ForegroundColor Green; & (Join-Path $env:USERPROFILE '.local\\bin\\claude.exe')${sub}`;
+      spawn('cmd.exe', ['/c', 'start', '"Install Claude Code"', 'powershell.exe', '-NoExit', '-ExecutionPolicy', 'Bypass', '-Command', `"${ps}"`], { detached: true, windowsVerbatimArguments: true, cwd: ws() }).unref();
+      log('Claude Code not found: opened installer window');
+      return 'installing';
+    }
     spawn('cmd.exe', ['/c', 'start', '"Claude Code sign-in"', 'cmd.exe', '/k', `"${exe}"${sub}`], { detached: true, windowsVerbatimArguments: true, cwd: ws() }).unref();
   } else {
     spawn('x-terminal-emulator', ['-e', exe + sub], { detached: true, cwd: ws() }).on('error', () => {}).unref?.();

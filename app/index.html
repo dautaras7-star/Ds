@@ -1470,7 +1470,7 @@ $("#main").addEventListener("click",e=>{
     case"syncgo":syncHF();break;
     case"syncstop":{const k=Object.keys(JOBS).find(x=>JOBS[x].type==="sync");if(k)window.studio.cancelJob(k);toast("Stopping…");return}
     case"syncclose":S.ui.syncInfo=null;break;
-    case"cclogin":window.studio.claudeTerminal("login");toast("In the black window: type /login and press Enter");return;
+    case"cclogin":window.studio.claudeTerminal("login").then(r=>toast(r==="installing"?"Claude Code isn't installed yet: a blue window is installing it. When it opens Claude, type /login":"In the black window: type /login and press Enter"));return;
     case"cctoken":window.studio.claudeTerminal("token");toast("Sign in in the browser, then copy the code the window prints");return;
     case"cctokensave":{const v=(($("#st-token")||{}).value||"").trim();if(!/^sk-ant-/.test(v)){toast("That doesn't look like the code. It starts with sk-ant-oat…");return}window.studio.setSettings({claudeToken:v}).then(x=>{SETTINGS=x;S.ui.authProblem=false;toast("Saved. Claude Code will stay signed in");render()});return}
     case"cctokendel":window.studio.setSettings({claudeToken:""}).then(x=>{SETTINGS=x;toast("Removed");render()});return;
