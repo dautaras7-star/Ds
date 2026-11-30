@@ -1202,6 +1202,7 @@ function trimDialog(fp,name,done){
     catch(err){toast("Couldn't trim: "+String(err.message||err).replace(/^Error invoking remote method[^:]*: (Error: )?/,""));b.disabled=false;b.textContent="Trim & use"}};
 }
 function kitRun(p,k,note){
+  if(MODE==="live"&&!(p.photos||[]).length&&!(k!=="collage"&&p.art&&p.art.collage)){toast("Add product photos first (Add photos on this page), so the brand kit shows your real product");S.ui.kitFix=null;render();return}
   p.kit[k]="gen";S.ui.kitFix=null;
   if(MODE==="live"){
     if(!window.studio){toast("Live mode only works in the desktop app");p.kit[k]=p.art&&p.art[k]?"pending":"todo";return}

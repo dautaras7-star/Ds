@@ -112,7 +112,10 @@ Input: `asset` (`logo` | `collage` | `box` | `cover`), `name`, `product`, `niche
 - `collage`: clean product shots on white, front / side / top / detail in a 2×2 grid. These become the product reference.
 - `box`: retail box with the brand name, product photo on the front, white background.
 - `cover`: Facebook cover 820×312 with the brand name.
-Use `generate_image`. Result: `{"ok":true,"file":"<path or url>","credits":n}`
+**The user's photos are the truth.** Before generating, look at every file in `refs` (open them) and **upload each one to Higgsfield** (`media_upload` → PUT the file → `media_confirm`), then pass them as image references to an image model that supports references (check with `models_explore`; prefer one made for editing/compositing real product photos). Never generate the product from the text alone, and never redesign it: same shape, colors, print, materials and details as in the photos. For the `collage`, show exactly the product in the photos (you may clean the background and re-light it). The `box` and `cover` must show that same product. The `logo` may be stylized, but its colors and mascot must come from the product photos.
+If `refs` is empty or none of the files can be read, don't generate: return `{"ok":false,"error":"No product photos to work from. Add photos on the product page (Add photos), then press Create again."}`.
+After generating, compare the result with the photos; if the product doesn't match, fix it once before returning.
+Use `generate_image`. Result: `{"ok":true,"file":"<path or url>","credits":n,"refs_used":["<files>"]}`
 
 ### `generate`: one video from a hook, a reveal, or both
 Input: `product` (everything known: name, from, description, niche, variation, supplier, instagram, tiktok, color, photos, logo, box, collage, cover, refs, source_reel), `changes` (`{people, background, script, mood, length, other}`: the user's answers; an empty field means keep it like the original), `hook` and `reveal` (each `{name, desc, fits, url, clip}` or `null`; `clip` is a local file of the original, upload it to Higgsfield when you need it; one of them may be null: then make just that hook (2–5s) or just that reveal), `engine` (`Seedance` | `Genjutsu`), `source` (viral reel url/path for Genjutsu), `maxCredits`.
