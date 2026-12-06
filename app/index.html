@@ -955,7 +955,7 @@ function genModal(){
     ${ideasBlock(pr,x)}
     ${breakdown(x)}
     <div class="form">
-      <div><div class="note" style="margin-bottom:6px">Engine</div><div class="seg" role="group"><button aria-pressed="${eng==="Seedance"}" data-a="geneng" data-v="Seedance">Seedance · 480p (720p with Unlimited)</button><button aria-pressed="${eng==="MAGI-2"}" data-a="geneng" data-v="MAGI-2">MAGI-2 · 1080p</button></div></div>
+      <div><div class="note" style="margin-bottom:6px">Engine</div><div class="seg" role="group"><button aria-pressed="${eng==="Seedance"}" data-a="geneng" data-v="Seedance">Seedance · 480p (720p with Unlimited)</button><button aria-pressed="${eng==="Genjutsu"}" data-a="geneng" data-v="Genjutsu">Genjutsu · swap into the clip</button></div></div>
       <label class="f">How close to the original?<select id="gq-close"><option value="very close" selected>Very close: nearly the same script and shots</option><option value="similar">Similar: same shots and hook idea, new script in the same spirit</option><option value="loose">Loose: keep only the hook idea</option></select></label>
       <div class="two">${q("gq-people","People: who should be in it?","e.g. young dad, 30s, beard, grey hoodie",false,"people")}${q("gq-bg","Background / location","e.g. Walmart toy aisle, cozy living room",false,"background")}</div>
       ${q("gq-script","Script: what do they say?","e.g. Wife whispers: \"Don't tell my husband…\" then he finds the box",true,"script")}
@@ -979,6 +979,7 @@ function ownClipModal(){
       <label class="f">What happens? *<textarea id="oc-desc" placeholder="Roughly describe the clip, then press Enter: Claude fills in every section below (Shift+Enter for a new line)"></textarea></label>
       <div class="row" style="justify-content:space-between;margin-top:-4px">${Object.values(JOBS).some(j=>j.type==="ownclipfill")?`<span class="scrolling" style="font-size:13px"><span class="spin"></span>Claude is writing all sections…</span>`:`<span class="note" style="margin:0">Press Enter or the button: Claude fills in everything, you change what you don't like.</span><button type="button" class="btn cy" data-a="ownclipfill">✨ Fill in all sections</button>`}</div>
       <div class="two">${sel("oc-count","How many versions",["1","2","3","4"],"1")}</div>
+      <label class="f">Source clip for Genjutsu (needed when the model is Genjutsu)<input type="file" id="oc-src" accept="video/*"></label>
 `,true)}
     ${grp("Length & structure",`<div class="two"><label class="f">Total length (seconds)<input type="text" id="oc-len" list="lenlist" inputmode="numeric" placeholder="Claude decides, or type e.g. 6s"></label>${sel("oc-shots","Number of shots",["Claude decides","1 (one take)","2","3","4","5","6+"],"Claude decides")}</div>
       <div class="two">${sel("oc-pace","Pace",["Claude decides","Slow","Normal","Fast cuts"],"Claude decides")}${txt("oc-first","First 1–2 seconds (the hook moment)","e.g. box falls off the shelf")}</div>
@@ -999,7 +1000,7 @@ function ownClipModal(){
       <div class="two">${txt("oc-feat","Feature that must be visible","e.g. truck drives around the loop and stops at each glass")}<label class="check" style="margin-top:18px"><input type="checkbox" id="oc-box">Show the box / packaging</label></div>`)}
     ${grp("Mood",`<div class="two">${sel("oc-mood","Mood",["Claude decides","Funny","Shocked","Wholesome","Satisfying","ASMR","Dramatic","Romantic"],"Claude decides")}${txt("oc-avoid","Avoid","e.g. no kids, no alcohol pouring close-up")}</div>`)}
     ${pr?"":`<p style="color:var(--warn)">No product picked yet: you can save the clip now and generate later.</p>`}
-    <div class="row" style="justify-content:space-between"><div class="row" style="gap:8px"><span class="note" style="margin:0">Model</span><div class="seg" role="group">${["Seedance","MAGI-2"].map(m=>`<button aria-pressed="${(S.ui.ocEngine||"Seedance")===m}" data-a="ocengine" data-v="${m}">${m==="Seedance"?"Seedance · 480p":"MAGI-2 · 1080p"}</button>`).join("")}</div><input type="hidden" id="oc-engine" value="${S.ui.ocEngine||"Seedance"}"></div><div class="row"><button class="btn" data-a="ownclipclose">Cancel</button><button class="btn" data-a="ownclipsave">Save to library</button><button class="btn big" data-a="ownclipgo1" ${pr?"":"disabled"} title="Generate it without saving it to your Hooks/Reveals">Generate only once</button><button class="btn pri big" data-a="ownclipgo" ${pr?"":"disabled"}>Save &amp; generate</button></div></div>
+    <div class="row" style="justify-content:space-between"><div class="row" style="gap:8px"><span class="note" style="margin:0">Model</span><div class="seg" role="group">${["Seedance","Genjutsu"].map(m=>`<button aria-pressed="${(S.ui.ocEngine||"Seedance")===m}" data-a="ocengine" data-v="${m}">${m==="Seedance"?"Seedance · 480p":"Genjutsu · swap into a clip"}</button>`).join("")}</div><input type="hidden" id="oc-engine" value="${S.ui.ocEngine||"Seedance"}"></div><div class="row"><button class="btn" data-a="ownclipclose">Cancel</button><button class="btn" data-a="ownclipsave">Save to library</button><button class="btn big" data-a="ownclipgo1" ${pr?"":"disabled"} title="Generate it without saving it to your Hooks/Reveals">Generate only once</button><button class="btn pri big" data-a="ownclipgo" ${pr?"":"disabled"}>Save &amp; generate</button></div></div>
   </div></div>`;
 }
 // ---------- Viral hook variations: same script, a few variables changed ----------
@@ -1034,7 +1035,7 @@ function varModal(){
         ${VAR_KEYS.map(([k,lab])=>`<label class="f" style="margin-top:6px;font-size:12px">${lab}<textarea id="var-${k}-${i}" data-varedit="${i}" data-k="${k}" style="min-height:40px;font-size:13px" placeholder="Same as the original">${esc((v.changes||{})[k]||"")}</textarea></label>`).join("")}
         <label class="f" style="margin-top:6px;font-size:12px">Script<textarea id="var-script-${i}" data-varedit="${i}" data-k="script" style="min-height:40px;font-size:13px" placeholder="Same as the original">${esc((v.changes||{}).script||"")}</textarea></label>
       </div>`).join("")}</div>`:""}
-    <div class="row" style="justify-content:space-between"><div class="seg" role="group"><button aria-pressed="${eng==="Seedance"}" data-a="vareng" data-v="Seedance">Seedance · 480p (720p with Unlimited)</button><button aria-pressed="${eng==="MAGI-2"}" data-a="vareng" data-v="MAGI-2">MAGI-2 · 1080p</button></div>
+    <div class="row" style="justify-content:space-between"><div class="seg" role="group"><button aria-pressed="${eng==="Seedance"}" data-a="vareng" data-v="Seedance">Seedance · 480p (720p with Unlimited)</button><button aria-pressed="${eng==="Genjutsu"}" data-a="vareng" data-v="Genjutsu">Genjutsu · edit my video</button></div>
       <div class="row"><button class="btn" data-a="varclose">Cancel</button><button class="btn pri big" data-a="vargen" ${n&&pr?"":"disabled"}>Generate ${n||""} variation${n===1?"":"s"}</button></div></div>
   </div></div>`;
 }
@@ -1303,6 +1304,7 @@ function gTile(g){
 
 function route(){let h=(location.hash||"#products").slice(1);if(h==="library")h="concepts";return V[h]&&h!=="product"?h:"products"}
 function render(){
+  for(const k of ["genEngine","varEngine","ocEngine"])if(S.ui[k]==="MAGI-2")S.ui[k]="Seedance";
   const v=route();
   document.querySelectorAll(".nav").forEach(b=>b.setAttribute("aria-current",b.dataset.view===v?"page":"false"));
   document.body.classList.toggle("live",MODE==="live");$("#modelabel").textContent=MODE==="live"?"Live · Claude Code":"Example data";
