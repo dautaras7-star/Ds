@@ -658,13 +658,20 @@ function designsBlock(p){
     <div class="lgrid" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr));margin-top:10px">${all.map(card).join("")}</div></div>`;
 }
 function designPicker(pr){
-  const ds=designsOf(pr);if(ds.length<2)return "";const cur=designChoice(pr),need=S.ui.needDesign&&!cur;
-  return `<div style="margin-top:10px${need?";padding:10px;border:1px solid var(--warn);border-radius:12px":""}"><div class="note" style="margin:0 0 6px;${need?"color:var(--warn)":""}">${need?"Which design should the videos use?":"Design for the videos"}</div><div class="opts">${ds.map(d=>`<button class="chip" aria-pressed="${d.id===cur}" data-a="pickdesign" data-id="${d.id}" style="display:inline-flex;align-items:center;gap:6px">${(d.file||d.photos[0])?`<img src="${media(d.file||d.photos[0])}" alt="" style="width:26px;height:26px;border-radius:6px;object-fit:cover">`:""}${esc(d.name)}</button>`).join("")}</div></div>`;
+  const ds=designsOf(pr);if(ds.length<2)return "";const cur=designChoice(pr),need=S.ui.needDesign&&!cur,m=mixOf(pr);
+  const on=id=>m?m.ids.includes(id):id===cur;
+  return `<div style="margin-top:10px${need?";padding:10px;border:1px solid var(--warn);border-radius:12px":""}"><div class="row" style="justify-content:space-between;margin:0 0 6px"><div class="note" style="margin:0;${need?"color:var(--warn)":""}">${need?(m?"Pick at least 2 designs to mix":"Which design should the videos use?"):m?"Designs in the same video (tick several)":"Design for the videos"}</div><button type="button" class="btn ${m?"cy":""}" data-a="mixtoggle" style="padding:3px 10px;font-size:12px">${m?"✓ Mixing several in one video":"Mix several in one video"}</button></div>
+    <div class="opts">${ds.map(d=>`<button class="chip" aria-pressed="${on(d.id)}" data-a="pickdesign" data-id="${d.id}" style="display:inline-flex;align-items:center;gap:6px">${m?(on(d.id)?"☑ ":"☐ "):""}${(d.file||d.photos[0])?`<img src="${media(d.file||d.photos[0])}" alt="" style="width:26px;height:26px;border-radius:6px;object-fit:cover">`:""}${esc(d.name)}</button>`).join("")}</div>
+    ${m?`<label class="f" style="margin-top:8px;font-size:12px">How should they appear together? (briefly)<textarea id="mix-note-${pr.id}" data-mixnote="${pr.id}" style="min-height:52px;font-size:13px" placeholder="e.g. 5 sisters in a row, each in a different color, lights go off and all of them glow">${esc(m.note||"")}</textarea></label>`:""}</div>`;
 }
 function designsOf(p){if(!p)return [];const main={id:"main",name:p.mainDesign||"1",file:(p.art||{}).collage||"",box:(p.art||{}).box||"",photos:p.photos||[],boxes:p.boxPhotos||[]};
   return [main,...(p.designs||[]).map(d=>({...d,photos:d.photos||[],boxes:[...(d.boxes||[]),...(d.box?[d.box]:[])]})).filter(d=>d.file||d.photos.length||d.boxes.length)]}
-function designChoice(p){const ds=designsOf(p);if(ds.length<2)return "main";const c=(S.concept.design||{})[p.id];return ds.some(d=>d.id===c)?c:""}
-function designOf(p,did){return designsOf(p).find(d=>d.id===(did||"main"))||designsOf(p)[0]}
+function mixOf(p){const m=(S.concept.mix||{})[p.id];if(!m||!m.on)return null;const ids=(m.ids||[]).filter(id=>designsOf(p).some(d=>d.id===id));return {...m,ids}}
+function designChoice(p){const ds=designsOf(p);if(ds.length<2)return "main";const m=mixOf(p);if(m)return m.ids.length>=2?"mix:"+m.ids.join(","):"";const c=(S.concept.design||{})[p.id];return ds.some(d=>d.id===c)?c:""}
+function designOf(p,did){
+  if(did&&String(did).startsWith("mix:")){const parts=String(did).slice(4).split(",").map(id=>designsOf(p).find(d=>d.id===id)).filter(Boolean);
+    return {id:did,name:parts.map(d=>d.name).join(" + "),file:"",box:"",photos:parts.flatMap(d=>d.file?[d.file]:d.photos.slice(0,2)),boxes:parts.flatMap(d=>d.boxes.slice(0,1).concat(d.box?[d.box]:[])).slice(0,parts.length),mix:parts}}
+  return designsOf(p).find(d=>d.id===(did||"main"))||designsOf(p)[0]}
 function refsOf(pr,did){const d=designOf(pr,did);if(!d)return (pr.photos||[]).slice();const own=[d.file,...d.photos,d.box,...d.boxes].filter(Boolean);
   return [...new Set(d.id==="main"||!(d.file||d.photos.length)?[...own,...(pr.photos||[])]:own)]}
 const LIVE={
@@ -922,7 +929,7 @@ function glab(g){return (g.story?`<span class="pill pk" style="margin-bottom:3px
 function productInfo(pr,did){if(did===undefined)did=designChoice(pr);const D=designOf(pr,did),multi=designsOf(pr).length>1;
   return {name:pr.name,from:pr.from,description:pr.desc||"",niche:pr.niche||"",variation:pr.variation||"",supplier:pr.supplier||"",
     instagram:(pr.social||{}).instagram||"",tiktok:(pr.social||{}).tiktok||"",color:pr.color||"",
-    photos:D&&D.id!=="main"&&D.photos.length?D.photos:(pr.photos||[]),box_photos:D?D.boxes:[],logo:(pr.art||{}).logo||"",box:(D&&(D.box||D.boxes[0]))||"",collage:D&&D.id!=="main"?(D.file||""):((pr.art||{}).collage||""),cover:(pr.art||{}).cover||"",design:multi&&D?{name:D.name,collage:D.file,photos:D.photos,box_photos:D.boxes,note:"This product comes in several designs/colors. Use ONLY this design: the product in the video must look exactly like its photos (and collage if there is one). Ignore how other designs look."}:null,
+    photos:D&&D.id!=="main"&&D.photos.length?D.photos:(pr.photos||[]),box_photos:D?D.boxes:[],logo:(pr.art||{}).logo||"",box:(D&&(D.box||D.boxes[0]))||"",collage:D&&D.id!=="main"?(D.file||""):((pr.art||{}).collage||""),cover:(pr.art||{}).cover||"",design:D&&D.mix?{mix:true,name:D.name,how:((S.concept.mix||{})[pr.id]||{}).note||"",designs:D.mix.map(x=>({name:x.name,collage:x.file||"",photos:x.photos,box_photos:x.boxes})),note:"SEVERAL designs of this product appear together in ONE video, as described in `how`. Each one must match its own photos exactly (never blend their colors or prints). Use every listed design."}:multi&&D?{name:D.name,collage:D.file,photos:D.photos,box_photos:D.boxes,note:"This product comes in several designs/colors. Use ONLY this design: the product in the video must look exactly like its photos (and collage if there is one). Ignore how other designs look."}:null,
     refs:refsOf(pr,did),source_reel:pr.url||"",notes:pr.notes||"",note_files:(pr.noteFiles||[]).map(f=>f.path),playbook:pr.playbook||""};
 }
 function analyzing(x){return Object.values(JOBS).some(j=>j.type==="analyze"&&j.cid===x.id)}
@@ -1134,7 +1141,7 @@ function genOne(x,kind,engine,changes){changes=changes||{};
   const pr=P(S.concept.pid);
   if(!pr){toast("Pick a product at the top of Concepts first (its brand kit must be finished)");return false}
   if(MODE==="live"&&!window.studio){toast("Live mode only works in the desktop app");return false}
-  const did=designChoice(pr);if(!did){toast(`${pr.name} has ${designsOf(pr).length} designs. Pick which design to use first`);S.ui.needDesign=true;render();return false}
+  const did=designChoice(pr);if(!did){toast(mixOf(pr)?"Tick at least 2 designs to mix in one video":`${pr.name} has ${designsOf(pr).length} designs. Pick which design to use first`);S.ui.needDesign=true;render();return false}
   const isHook=kind==="hook";
   const g={id:uid(),pid:pr.id,hook:isHook?x.name:"",reveal:isHook?"":x.name,engine,changes,ownSpec:x.spec||null,ownDesc:x.desc||"",design:did,designName:designOf(pr,did).name,retry:{x:{...x},kind,engine,changes},dur:"…",cr:0,bg:"",bgc:G("#1d1d2b","#121218"),st:"generating"};
   S.gens.unshift(g);S.ui.genFor=null;
@@ -1438,7 +1445,8 @@ $("#main").addEventListener("click",e=>{
       runJob("brandkit",`box · ${p.name} · design ${d.name}`,{asset:"box",name:p.name,product:p.from,niche:p.niche||"",description:p.desc||"",notes:p.notes||"",variation:p.variation,color:p.color,refs:[d.file,(p.art||{}).box].filter(Boolean),note:`Box for design "${d.name}": same box style and layout as the main box photo, but the product shown is exactly this design (from its collage).`,previous:""},r=>{if(r.ok&&r.file){d.box=r.file;addCredits(r.credits||0)}d.boxSt=""});break}
     case"dzadd":p.designs=p.designs||[];p.designs.push({id:uid(),name:String(p.designs.length+2),file:""});break;
     case"dzdel":p.designs=(p.designs||[]).filter(d=>d.id!==id);for(const k in (S.concept.design||{}))if(S.concept.design[k]===id)delete S.concept.design[k];break;
-    case"pickdesign":{const pr=P(S.concept.pid);if(!pr)return;S.concept.design=S.concept.design||{};S.concept.design[pr.id]=id;S.ui.needDesign=false;toast("Videos will use design "+designOf(pr,id).name);break}
+    case"mixtoggle":{const pr=P(S.concept.pid);if(!pr)return;S.concept.mix=S.concept.mix||{};const m=S.concept.mix[pr.id]||{ids:[],note:""};m.on=!m.on;if(m.on&&!m.ids.length){const c=(S.concept.design||{})[pr.id];if(c)m.ids=[c]}S.concept.mix[pr.id]=m;break}
+    case"pickdesign":{const pr=P(S.concept.pid);if(!pr)return;const m=mixOf(pr);if(m){const mm=S.concept.mix[pr.id];mm.ids=mm.ids.includes(id)?mm.ids.filter(x=>x!==id):[...mm.ids,id];S.ui.needDesign=false;break}S.concept.design=S.concept.design||{};S.concept.design[pr.id]=id;S.ui.needDesign=false;toast("Videos will use design "+designOf(pr,id).name);break}
     case"varopen":S.ui.varOpen=true;S.ui.varFor=id||S.ui.varFor||null;S.ui.varKind=b.dataset.k||"hook";{const x=varTarget(),pr=P(S.concept.pid);if(x&&pr&&!((x.vars||{})[pr.id]||[]).length)askVariations(x)}break;
     case"varclose":S.ui.varOpen=false;break;
     case"vargo":askVariations(varTarget(),true);break;
@@ -1530,6 +1538,7 @@ $("#main").addEventListener("change",async e=>{
   if(t.dataset&&t.dataset.dzmake&&t.files&&t.files.length){const p=P(S.ui.prod),d=p&&(p.designs||[]).find(x=>x.id===t.dataset.dzmake);if(!d)return;if(MODE!=="live"||!window.studio){toast("Only in Live mode");return}
     const photos=[];for(const f of [...t.files]){try{photos.push(await saveFile(f))}catch(e){}}if(!photos.length)return;d.photos=photos;d.st="gen";render();
     runJob("brandkit",`collage · ${p.name} · design ${d.name}`,{asset:"collage",name:p.name,product:p.from,niche:p.niche||"",description:p.desc||"",notes:p.notes||"",variation:p.variation,color:p.color,refs:photos,note:`This is design "${d.name}" of the product. Show exactly this design from the photos given.`,previous:""},r=>{if(r.ok&&r.file){d.file=r.file;d.st="ok";addCredits(r.credits||0)}else d.st=""});return}
+  if(t.dataset&&t.dataset.mixnote){const m=(S.concept.mix||{})[t.dataset.mixnote];if(m){m.note=t.value.trim();save()}return}
   if(t.dataset&&t.dataset.varsel!=null){const x=varTarget(),pr=P(S.concept.pid);const v=x&&pr&&((x.vars||{})[pr.id]||[])[+t.dataset.varsel];if(v){v.sel=t.checked;render()}return}
   if(t.dataset&&t.dataset.varedit!=null){const x=varTarget(),pr=P(S.concept.pid);const v=x&&pr&&((x.vars||{})[pr.id]||[])[+t.dataset.varedit];if(v){v.changes=v.changes||{};v.changes[t.dataset.k]=t.value.trim();save()}return}
   if(t.dataset&&t.dataset.varpick!=null){S.ui.varFor=t.value||null;const x=varTarget(),pr=P(S.concept.pid);if(x&&pr&&!((x.vars||{})[pr.id]||[]).length)askVariations(x);render();return}
