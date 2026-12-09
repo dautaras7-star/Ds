@@ -172,7 +172,7 @@ If no Google Drive tool is available, write `{"ok":false,"error":"Google Drive i
 Result: `{"ok":true,"drive_url":"<link>"}`
 
 ### `findclips`: find viral hooks or reveals from competitors
-Input: `kind` (`hook` | `reveal`), `count`, `criteria`, `known` (names the user already has; skip those).
+Input: `kind` (`hook` | `reveal`), `count`, `criteria`, `known` (names the user already has; skip those). `focus` (may be empty) is the user's own description of what kind of hooks/reveals they want: when set, only return clips that fit it, and search for them directly (keywords, hashtags, related reels) instead of only scrolling the feed.
 Use Claude in Chrome on Instagram Reels. Look for outlier reels of physical products (same `criteria` as `scroll`). For each, describe the opening hook (first 2–3 seconds) or the reveal (how the product is shown) as a reusable format, not tied to that product.
 Also save a short preview of just the hook (first 3 seconds) or the reveal part as `media/<something>.mp4`: download the reel (e.g. with yt-dlp if installed, or screen-record is not needed: skip the clip if you can't download), then cut it with ffmpeg if available (`ffmpeg -ss <start> -t 3 -i in.mp4 -an -vf scale=360:-2 out.mp4`). Leave `clip` empty if you can't.
 Result: `{"ok":true,"items":[{"name":"short format name","desc":"how it works, shot by shot","fits":"product types it suits","url":"reel url","views":"2.4M","thumb":"<path or url>","clip":"media/<file>.mp4 or empty"}]}`
