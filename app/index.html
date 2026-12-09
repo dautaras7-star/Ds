@@ -890,7 +890,7 @@ function nextModal(){
     <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div><div class="eyebrow">Generate further clips · part ${(g.part||1)+1}+</div><h2 style="font-size:20px;margin-top:2px">After “${esc(g.hook||g.reveal)}”</h2></div><button class="btn" data-a="nextclose" aria-label="Close">✕</button></div>
     <p class="note" style="margin:0">Claude suggests the next parts of the story: same people, new places. Tick the ones you like and press Generate. When all parts are approved and upscaled, they're joined into one video in Finals.</p>
     ${busy?`<div class="panel" style="padding:12px"><span class="scrolling"><span class="spin"></span>Claude is watching the clip and thinking of next scenes…</span></div>`:""}
-    <div class="lgrid" style="grid-template-columns:repeat(auto-fill,minmax(250px,1fr))">${ideas.map((it,i)=>{const tw=Object.values(JOBS).some(j=>j.type==="nextclips"&&j.gid===g.id&&j.rev===i);const ta=(k,lab,rows)=>`<label class="f" style="margin-top:6px;font-size:12px">${lab}<textarea id="nx-${k}-${i}" data-nextedit="${i}" data-k="${k}" style="min-height:${rows}px;font-size:13px">${esc(it[k]||"")}</textarea></label>`;return `<div class="lcard" style="display:block" aria-pressed="${!!it.sel}">
+    <div class="lgrid" style="grid-template-columns:repeat(auto-fill,minmax(250px,1fr))">${ideas.map((it,i)=>{const tw=Object.values(JOBS).some(j=>j.type==="nextclips"&&j.gid===g.id&&j.rev===i);const ta=(k,lab,rows)=>`<label class="f" style="margin-top:6px;font-size:12px">${lab}<textarea id="nx-${k}-${i}-${it.v||0}" data-nextedit="${i}" data-k="${k}" style="min-height:${rows}px;font-size:13px">${esc(it[k]||"")}</textarea></label>`;return `<div class="lcard" style="display:block" aria-pressed="${!!it.sel}">
       <label class="row" style="justify-content:space-between;cursor:pointer"><span class="pill ${it.type==="reveal"||it.type==="demo"?"ok":it.type==="unboxing"?"cy":"pk"}">${esc(PART_TYPES[it.type]||it.type||"Part")}</span><input type="checkbox" data-nextsel="${i}" ${it.sel?"checked":""} style="width:18px;height:18px;accent-color:var(--accent2)"></label>
       <h4 style="margin-top:6px">${esc(it.title)}</h4>
       ${tw?`<div class="scrolling" style="font-size:12px;margin:8px 0"><span class="spin"></span>Claude is changing this part…</div>`:`${ta("description","What happens",90)}${ta("setting","Where",44)}${ta("people","Who",44)}
@@ -1025,12 +1025,13 @@ function ownClipModal(){
 }
 // ---------- Viral hook variations: same script, a few variables changed ----------
 const VAR_KEYS=[["people","Avatar / people"],["background","Background / place"],["other","Other change (light, props, camera…)"]];
+function varVars(){return S.ui.varVars||(S.ui.varVars=["people"])}
 function varTarget(){const id=S.ui.varFor;return [...S.hooks,...S.reveals].find(i=>i.id===id)||null}
 function askVariations(x,more){
   const pr=P(S.concept.pid);if(!pr||!x)return;if(MODE!=="live"||!window.studio){toast("Claude suggests variations in Live mode");return}
   if(Object.values(JOBS).some(j=>j.type==="variations"&&j.cid===x.id))return;
   const old=((x.vars||{})[pr.id])||[];
-  const id=runJob("variations","Variations · "+x.name,{product:productInfo(pr),clip:{name:x.name,desc:x.desc||"",clip:x.clip||"",url:x.url||"",analysis:x.analysis||null},known:old.map(v=>v.title),count:6},r=>{
+  const id=runJob("variations","Variations · "+x.name,{product:productInfo(pr),clip:{name:x.name,desc:x.desc||"",clip:x.clip||"",url:x.url||"",analysis:x.analysis||null},known:old.map(v=>v.title),count:6,change:varVars()},r=>{
     if(!r.ok)return;if(r.analysis&&!x.analysis)x.analysis=r.analysis;if(r.script)x.script=r.script;
     x.vars=x.vars||{};x.vars[pr.id]=[...old,...(r.ideas||[]).map(i=>({...i,sel:false}))]});
   JOBS[id].cid=x.id;
@@ -1048,12 +1049,13 @@ function varModal(){
       <span class="note" style="margin:0">or pick one you already have:</span>
       <select data-varpick style="max-width:320px"><option value="">Choose a hook…</option>${mine.map(h=>`<option value="${h.id}" ${x&&x.id===h.id?"selected":""}>${esc(h.name)}${h.mine?" · mine":""}</option>`).join("")}</select></div></div>
     ${x?`${x.script||(x.analysis&&x.analysis.dialogue_full)?`<div class="orig">Original script: ${esc(x.script||x.analysis.dialogue_full)}</div>`:""}
-      <div class="row" style="justify-content:space-between"><span class="note" style="margin:0">${busy?"":list.length?`${list.length} suggestions`:"No suggestions yet."}</span>${busy?`<span class="scrolling" style="font-size:13px"><span class="spin"></span>Claude is studying your hook and writing variations…</span>`:`<button class="btn cy" data-a="vargo">💡 ${list.length?"More variations":"Suggest variations"}</button>`}</div>
+      <div class="row" style="justify-content:space-between"><span class="note" style="margin:0">${busy?"":list.length?`${list.length} suggestions`:"No suggestions yet."}</span>${busy?`<span class="scrolling" style="font-size:13px"><span class="spin"></span>Claude is studying your hook and writing variations…</span>`:`<button class="btn cy" data-a="vargo" ${varVars().length?"":"disabled"}>💡 ${list.length?"More variations":"Suggest variations"}</button>`}</div>
+      <div class="row" style="gap:6px;margin-top:-4px"><span class="note" style="margin:0">What should change?</span>${[["people","Avatar / people"],["background","Background / place"],["other","Other (light, props, camera)"],["script","Script"]].map(([k,l])=>`<button type="button" class="chip" aria-pressed="${varVars().includes(k)}" data-a="varvar" data-v="${k}">${varVars().includes(k)?"☑":"☐"} ${l}</button>`).join("")}</div>
       <div class="lgrid" style="grid-template-columns:repeat(auto-fill,minmax(250px,1fr))">${list.map((v,i)=>`<div class="lcard" style="display:block" aria-pressed="${!!v.sel}">
         <label class="row" style="justify-content:space-between;cursor:pointer"><b style="min-width:0">${esc(v.title||"Variation "+(i+1))}</b><input type="checkbox" data-varsel="${i}" ${v.sel?"checked":""} style="width:18px;height:18px;accent-color:var(--accent2)"></label>
         ${v.why?`<p class="note" style="margin:4px 0">${esc(v.why)}</p>`:""}
-        ${VAR_KEYS.map(([k,lab])=>`<label class="f" style="margin-top:6px;font-size:12px">${lab}<textarea id="var-${k}-${i}" data-varedit="${i}" data-k="${k}" style="min-height:40px;font-size:13px" placeholder="Same as the original">${esc((v.changes||{})[k]||"")}</textarea></label>`).join("")}
-        <label class="f" style="margin-top:6px;font-size:12px">Script<textarea id="var-script-${i}" data-varedit="${i}" data-k="script" style="min-height:40px;font-size:13px" placeholder="Same as the original">${esc((v.changes||{}).script||"")}</textarea></label>
+        ${VAR_KEYS.map(([k,lab])=>`<label class="f" style="margin-top:6px;font-size:12px">${lab}<textarea id="var-${k}-${i}-${v.v||0}" data-varedit="${i}" data-k="${k}" style="min-height:40px;font-size:13px" placeholder="Same as the original">${esc((v.changes||{})[k]||"")}</textarea></label>`).join("")}
+        <label class="f" style="margin-top:6px;font-size:12px">Script<textarea id="var-script-${i}-${v.v||0}" data-varedit="${i}" data-k="script" style="min-height:40px;font-size:13px" placeholder="Same as the original">${esc((v.changes||{}).script||"")}</textarea></label>
       </div>`).join("")}</div>`:""}
     <div class="row" style="justify-content:space-between"><div class="seg" role="group"><button aria-pressed="${eng==="Seedance"}" data-a="vareng" data-v="Seedance">Seedance · 480p (720p with Unlimited)</button><button aria-pressed="${eng==="Genjutsu"}" data-a="vareng" data-v="Genjutsu">Genjutsu · edit my video</button></div>
       <div class="row"><button class="btn" data-a="varclose">Cancel</button><button class="btn pri big" data-a="vargen" ${n&&pr?"":"disabled"}>Generate ${n||""} variation${n===1?"":"s"}</button></div></div>
@@ -1136,7 +1138,9 @@ function askIdeas(pr,x){
 }
 function tweakIdea(pr,x,n,note){
   const list=((x.ideas||{})[pr.id])||[],it=list[n];if(!it||!note)return;if(MODE!=="live"||!window.studio){toast("Only in Live mode");return}
-  const id=runJob("ideas4clip","Change idea · "+(it.title||x.name),{product:productInfo(pr),clip:{name:x.name,desc:x.desc,url:x.url||"",clip:x.clip||"",analysis:x.analysis||null},revise:{idea:it,note},count:1},r=>{if(r.ok&&r.ideas&&r.ideas[0]){const k=list.indexOf(it);if(k>=0)list[k]=r.ideas[0];toast("Idea changed")}});
+  const id=runJob("ideas4clip","Change idea · "+(it.title||x.name),{product:productInfo(pr),clip:{name:x.name,desc:x.desc,url:x.url||"",clip:x.clip||"",analysis:x.analysis||null},revise:{idea:it,note},count:1},r=>{const nw=r.ok&&(r.idea||(r.ideas&&r.ideas[0]));if(!nw){toast("Couldn't change the idea"+(r.error?": "+r.error:""));return}
+    const cur=((x.ideas||{})[pr.id])||[];let k=cur.indexOf(it);if(k<0)k=cur.findIndex(t=>t.title===it.title);if(k<0)k=Math.min(n,cur.length-1);
+    if(k>=0){cur[k]={...nw,v:(it.v||0)+1};toast("Idea changed")}});
   JOBS[id].cid=x.id;JOBS[id].rev=n;
 }
 function ideasBlock(pr,x){
@@ -1145,7 +1149,7 @@ function ideasBlock(pr,x){
   const btn=busy?`<span class="scrolling" style="font-size:13px"><span class="spin"></span>Claude is thinking up ideas for this ${S.ui.genKind==="hook"?"hook":"reveal"}…</span>`:`<button type="button" class="btn cy" data-a="ideasgo">💡 ${list.length?"More ideas":"Suggest full ideas for this "+(S.ui.genKind==="hook"?"hook":"reveal")}</button>`;
   return `<div class="panel" style="padding:12px;margin:10px 0;background:var(--panel2)"><div class="row" style="justify-content:space-between"><div class="note" style="margin:0">Claude studies what makes this ${S.ui.genKind==="hook"?"hook":"reveal"} work and rewrites it for ${esc(pr.name)}: script, people, background, length.</div>${btn}</div>
     ${list.map((i,n)=>{const tw=Object.values(JOBS).some(j=>j.type==="ideas4clip"&&j.cid===x.id&&j.rev===n);return `<div style="border-top:1px solid var(--line);margin-top:10px;padding-top:10px"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;align-items:flex-start"><div style="min-width:0;flex:1"><b>${esc(i.title||"Idea "+(n+1))}</b>${i.length?` <span class="pill">${esc(i.length)}</span>`:""}
-      <textarea id="idea-p-${n}" data-ideaedit="${n}" data-k="pitch" style="margin-top:6px;min-height:64px;font-size:13px">${esc(i.pitch||"")}</textarea>
+      <textarea id="idea-p-${n}-${i.v||0}" data-ideaedit="${n}" data-k="pitch" style="margin-top:6px;min-height:64px;font-size:13px">${esc(i.pitch||"")}</textarea>
       ${i.next_clip?`<div class="row" style="flex-wrap:nowrap;gap:6px;margin-top:4px;align-items:flex-start"><div class="note" style="margin:0;flex:1">Next clip: ${esc(i.next_clip)}</div><button type="button" class="btn" data-a="ideanonext" data-i="${n}" style="padding:2px 8px;font-size:12px;flex:none" title="Only this clip, no next clip">✕ No next clip</button></div>`:`<div class="note" style="margin-top:4px">Only this clip, no next clip.</div>`}
       ${tw?`<div class="scrolling" style="font-size:12px;margin-top:6px"><span class="spin"></span>Claude is changing this idea…</div>`:`<div class="row" style="flex-wrap:nowrap;gap:6px;margin-top:6px"><input type="text" id="idea-t-${n}" placeholder="Change something, e.g. no beers, only kids, make it 4s" style="font-size:13px"><button type="button" class="btn" data-a="ideatweak" data-i="${n}" style="flex:none">Change</button></div>`}
       </div><button type="button" class="btn pri" data-a="ideause" data-i="${n}" style="flex:none">Use this idea</button></div></div>`}).join("")}</div>`;
@@ -1409,7 +1413,7 @@ $("#main").addEventListener("click",e=>{
     case"geneng":S.ui.genEngine=b.dataset.v;{const m=document.querySelectorAll("[data-a=geneng]");m.forEach(x=>x.setAttribute("aria-pressed",x.dataset.v===b.dataset.v))}return;
     case"gengo":{const x=[...S.hooks,...S.reveals].find(i=>i.id===S.ui.genFor);const v=id=>($("#"+id)||{}).value||"";if(x&&genOne(x,S.ui.genKind,S.ui.genEngine||"Seedance",{people:v("gq-people").trim(),background:v("gq-bg").trim(),script:v("gq-script").trim(),mood:v("gq-mood").trim(),length:secs(v("gq-len")),other:v("gq-other").trim(),closeness:v("gq-close")||"very close",next_clip:S.ui.genNext||""}))location.hash="generations";S.ui.genFor=null;break}
     case"ideasgo":{const pr=P(S.concept.pid),x=[...S.hooks,...S.reveals].find(i=>i.id===S.ui.genFor);askIdeas(pr,x);break}
-    case"ideause":{const pr=P(S.concept.pid),x=[...S.hooks,...S.reveals].find(i=>i.id===S.ui.genFor);const it=x&&pr&&((x.ideas||{})[pr.id]||[])[+b.dataset.i];if(!it)return;const ed=$("#idea-p-"+b.dataset.i);if(ed&&ed.value.trim()!==(it.pitch||"")){it.pitch=ed.value.trim();it.edited=true}
+    case"ideause":{const pr=P(S.concept.pid),x=[...S.hooks,...S.reveals].find(i=>i.id===S.ui.genFor);const it=x&&pr&&((x.ideas||{})[pr.id]||[])[+b.dataset.i];if(!it)return;const ed=document.querySelector(`[data-ideaedit="${b.dataset.i}"]`);if(ed&&ed.value.trim()!==(it.pitch||"")){it.pitch=ed.value.trim();it.edited=true}
       const set=(id,v)=>{const el=$("#"+id);if(el)el.value=v||""};set("gq-people",it.people);set("gq-bg",it.background);set("gq-script",it.script);set("gq-mood",it.mood);set("gq-len",secs(it.length));
       set("gq-other",[it.pitch?"Idea: "+it.pitch:"",it.edited?"":(it.shots||""),it.other||"",it.next_clip?"":"Only this one clip: no second scene."].filter(Boolean).join("\n"));const c=$("#gq-close");if(c)c.value="loose";
       S.ui.genNext=it.next_clip||"";toast("Idea filled in. Edit anything, then Generate");const f=$("#gq-people");if(f)f.scrollIntoView({behavior:"smooth",block:"center"});return}
@@ -1423,7 +1427,7 @@ $("#main").addEventListener("click",e=>{
       if(!x){x={id:uid(),name,desc:"My own clip that worked well (from Finals). Prompt used: "+(gen.prompt||"").slice(0,600),fits:"Any",mine:true,fromFinal:gen.id,clip:gen.video,bg:G("#2a1d3d","#0b0b10")};if(gen.prompt)x.script="";(isHook?S.hooks:S.reveals).unshift(x)}
       S.concept.pid=gen.pid;if(gen.design&&!String(gen.design).startsWith("mix:")){S.concept.design=S.concept.design||{};S.concept.design[gen.pid]=gen.design}
       S.ui.varOpen=true;S.ui.varFor=x.id;S.ui.varKind=isHook?"hook":"rev";location.hash="concepts";
-      const pr=P(gen.pid);if(pr&&!((x.vars||{})[pr.id]||[]).length)askVariations(x);toast("Added to Concepts. Claude is suggesting variations…");break}
+      toast("Added to Concepts. Pick what to change, then press Suggest variations");break}
     case"findask":S.ui.findAsk=b.dataset.v;setTimeout(()=>{const t=$("#ff-"+b.dataset.v);if(t)t.focus()},0);break;
     case"findcancel":S.ui.findAsk=null;break;
     case"findclips":{const k=b.dataset.v,t=$("#ff-"+k);S.findFocus=S.findFocus||{};if(t)S.findFocus[k]=t.value.trim();S.ui.findAsk=null;findClips(k);break}
@@ -1478,7 +1482,8 @@ $("#main").addEventListener("click",e=>{
     case"folddel":{const k=b.dataset.k,f=curFolder(k);if(!f)return;if(S.ui.foldDel!==k+f){S.ui.foldDel=k+f;break}S.ui.foldDel=null;S.folders[k]=foldersOf(k).filter(x=>x!==f);(k==="hook"?S.hooks:S.reveals).forEach(x=>{if(x.folder===f)delete x.folder});S.ui.fold[k]="";toast("Folder deleted, its cards are now unsorted");break}
     case"mixtoggle":{const pr=P(S.concept.pid);if(!pr)return;S.concept.mix=S.concept.mix||{};const m=S.concept.mix[pr.id]||{ids:[],note:""};m.on=!m.on;if(m.on&&!m.ids.length){const c=(S.concept.design||{})[pr.id];if(c)m.ids=[c]}S.concept.mix[pr.id]=m;break}
     case"pickdesign":{const pr=P(S.concept.pid);if(!pr)return;const m=mixOf(pr);if(m){const mm=S.concept.mix[pr.id];mm.ids=mm.ids.includes(id)?mm.ids.filter(x=>x!==id):[...mm.ids,id];S.ui.needDesign=false;break}S.concept.design=S.concept.design||{};S.concept.design[pr.id]=id;S.ui.needDesign=false;toast("Videos will use design "+designOf(pr,id).name);break}
-    case"varopen":S.ui.varOpen=true;S.ui.varFor=id||S.ui.varFor||null;S.ui.varKind=b.dataset.k||"hook";{const x=varTarget(),pr=P(S.concept.pid);if(x&&pr&&!((x.vars||{})[pr.id]||[]).length)askVariations(x)}break;
+    case"varopen":S.ui.varOpen=true;S.ui.varFor=id||S.ui.varFor||null;S.ui.varKind=b.dataset.k||"hook";break;
+    case"varvar":{const v=b.dataset.v,a=varVars();S.ui.varVars=a.includes(v)?a.filter(x=>x!==v):[...a,v];break}
     case"varclose":S.ui.varOpen=false;break;
     case"vargo":askVariations(varTarget(),true);break;
     case"vareng":S.ui.varEngine=b.dataset.v;break;
@@ -1507,7 +1512,7 @@ $("#main").addEventListener("click",e=>{
     case"upstop":{const jid=gen.jobId;if(jid&&JOBS[jid]){delete JOBS[jid];window.studio.cancelJob(jid)}gen.stuck=false;getFromHiggsfield(gen);toast("Fetching the upscaled video from Higgsfield");break}
     case"nexttweak":{const g=S.gens.find(x=>x.id===S.ui.nextFor);const i=+b.dataset.i,it=g&&g.nextIdeas[i];const inp=$("#nx-t-"+i),note=inp?inp.value.trim():"";if(!it)return;if(!note){toast("Type what to change first");if(inp)inp.focus();return}
       if(MODE!=="live"||!window.studio){toast("Only in Live mode");return}if(inp)inp.value="";const pr=P(g.pid);
-      const id=runJob("nextclips","Change part · "+it.title,{product:productInfo(pr),clip:{name:g.hook||g.reveal,prompt:g.prompt||"",video:g.video||""},revise:{idea:it,note},count:1},r=>{if(r.ok&&r.ideas&&r.ideas[0]){const k=g.nextIdeas.indexOf(it);if(k>=0)g.nextIdeas[k]={...r.ideas[0],sel:it.sel};toast("Part changed")}});
+      const id=runJob("nextclips","Change part · "+it.title,{product:productInfo(pr),clip:{name:g.hook||g.reveal,prompt:g.prompt||"",video:g.video||""},revise:{idea:it,note},count:1},r=>{const nw=r.ok&&(r.idea||(r.ideas&&r.ideas[0]));if(!nw){toast("Couldn't change the part"+(r.error?": "+r.error:""));return}let k=g.nextIdeas.indexOf(it);if(k<0)k=g.nextIdeas.findIndex(t=>t.title===it.title);if(k>=0){g.nextIdeas[k]={...nw,sel:it.sel,v:(it.v||0)+1};toast("Part changed")}});
       JOBS[id].gid=g.id;JOBS[id].rev=i;break}
     case"fixdismiss":gen.fixErr="";gen.fix="";break;
     case"fixget":{if(!window.studio){toast("Only works in the desktop app");return}const g=gen,pr=P(g.pid),note=g.fix||"";Object.assign(g,{st:"fixing",fixErr:""});
@@ -1573,8 +1578,8 @@ $("#main").addEventListener("change",async e=>{
   if(t.dataset&&t.dataset.mixnote){const m=(S.concept.mix||{})[t.dataset.mixnote];if(m){m.note=t.value.trim();save()}return}
   if(t.dataset&&t.dataset.varsel!=null){const x=varTarget(),pr=P(S.concept.pid);const v=x&&pr&&((x.vars||{})[pr.id]||[])[+t.dataset.varsel];if(v){v.sel=t.checked;render()}return}
   if(t.dataset&&t.dataset.varedit!=null){const x=varTarget(),pr=P(S.concept.pid);const v=x&&pr&&((x.vars||{})[pr.id]||[])[+t.dataset.varedit];if(v){v.changes=v.changes||{};v.changes[t.dataset.k]=t.value.trim();save()}return}
-  if(t.dataset&&t.dataset.varpick!=null){S.ui.varFor=t.value||null;const x=varTarget(),pr=P(S.concept.pid);if(x&&pr&&!((x.vars||{})[pr.id]||[]).length)askVariations(x);render();return}
-  if(t.dataset&&t.dataset.varup&&t.files&&t.files[0]){const f=t.files[0];try{toast("Saving your video…");const fp=await saveClip(f);const x={id:uid(),name:f.name.replace(/\.[^.]+$/,"").slice(0,40)||"My viral hook",desc:"My own viral hook",fits:"Any",mine:true,bg:G("#2a1d3d","#0b0b10")};if(/^blob:/.test(fp))CLIPS[x.id]=fp;else x.clip=fp;x.clipName=f.name;S.hooks.unshift(x);S.ui.varFor=x.id;S.ui.varKind="hook";toast("Saved to Hooks. Claude is studying it…");askVariations(x)}catch(err){toast("Couldn't save the video: "+(err.message||err))}render();return}
+  if(t.dataset&&t.dataset.varpick!=null){S.ui.varFor=t.value||null;render();return}
+  if(t.dataset&&t.dataset.varup&&t.files&&t.files[0]){const f=t.files[0];try{toast("Saving your video…");const fp=await saveClip(f);const x={id:uid(),name:f.name.replace(/\.[^.]+$/,"").slice(0,40)||"My viral hook",desc:"My own viral hook",fits:"Any",mine:true,bg:G("#2a1d3d","#0b0b10")};if(/^blob:/.test(fp))CLIPS[x.id]=fp;else x.clip=fp;x.clipName=f.name;S.hooks.unshift(x);S.ui.varFor=x.id;S.ui.varKind="hook";toast("Saved to Hooks. Pick what to change, then press Suggest variations")}catch(err){toast("Couldn't save the video: "+(err.message||err))}render();return}
   if(t.dataset&&t.dataset.resethour!=null){S.resetHour=+t.value;save();render();return}
   if(t.dataset&&t.dataset.relinkpick!=null&&t.value){const r=PENDING_CLIPS.filter(q=>!q.ok)[+t.dataset.relinkpick];const x=[...S.hooks,...S.reveals].find(i=>i.id===t.value);if(r&&x){if(/^blob:/.test(r.path))CLIPS[x.id]=r.path;else x.clip=r.path;x.clipName=r.name;r.ok=true;r.hook=x.name}render();return}
   if(t.dataset&&t.dataset.nextedit!=null){const g=S.gens.find(x=>x.id===S.ui.nextFor);const it=g&&g.nextIdeas[+t.dataset.nextedit];if(it){it[t.dataset.k]=t.value.trim();save()}return}
