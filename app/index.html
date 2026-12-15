@@ -1031,7 +1031,7 @@ function askVariations(x,more){
   const pr=P(S.concept.pid);if(!pr||!x)return;if(MODE!=="live"||!window.studio){toast("Claude suggests variations in Live mode");return}
   if(Object.values(JOBS).some(j=>j.type==="variations"&&j.cid===x.id))return;
   const old=((x.vars||{})[pr.id])||[];
-  const id=runJob("variations","Variations · "+x.name,{product:productInfo(pr),clip:{name:x.name,desc:x.desc||"",clip:x.clip||"",url:x.url||"",analysis:x.analysis||null},known:old.map(v=>v.title),count:6,change:varVars()},r=>{
+  const id=runJob("variations","Variations · "+x.name,{product:productInfo(pr),clip:{name:x.name,desc:x.desc||"",clip:x.clip||"",url:x.url||"",analysis:x.analysis||null},known:old.map(v=>v.title),count:6,change:varVars(),avoid:((x.varsRejected||{})[pr.id]||[]).slice(-40)},r=>{
     if(!r.ok)return;if(r.analysis&&!x.analysis)x.analysis=r.analysis;if(r.script)x.script=r.script;
     x.vars=x.vars||{};x.vars[pr.id]=[...old,...(r.ideas||[]).map(i=>({...i,sel:false}))]});
   JOBS[id].cid=x.id;
@@ -1052,7 +1052,7 @@ function varModal(){
       <div class="row" style="justify-content:space-between"><span class="note" style="margin:0">${busy?"":list.length?`${list.length} suggestions`:"No suggestions yet."}</span>${busy?`<span class="scrolling" style="font-size:13px"><span class="spin"></span>Claude is studying your hook and writing variations…</span>`:`<button class="btn cy" data-a="vargo" ${varVars().length?"":"disabled"}>💡 ${list.length?"More variations":"Suggest variations"}</button>`}</div>
       <div class="row" style="gap:6px;margin-top:-4px"><span class="note" style="margin:0">What should change?</span>${[["people","Avatar / people"],["background","Background / place"],["other","Other (light, props, camera)"],["script","Script"]].map(([k,l])=>`<button type="button" class="chip" aria-pressed="${varVars().includes(k)}" data-a="varvar" data-v="${k}">${varVars().includes(k)?"☑":"☐"} ${l}</button>`).join("")}</div>
       <div class="lgrid" style="grid-template-columns:repeat(auto-fill,minmax(250px,1fr))">${list.map((v,i)=>`<div class="lcard" style="display:block" aria-pressed="${!!v.sel}">
-        <label class="row" style="justify-content:space-between;cursor:pointer"><b style="min-width:0">${esc(v.title||"Variation "+(i+1))}</b><input type="checkbox" data-varsel="${i}" ${v.sel?"checked":""} style="width:18px;height:18px;accent-color:var(--accent2)"></label>
+        <div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:6px"><label class="row" style="cursor:pointer;flex:1;min-width:0;justify-content:space-between"><b style="min-width:0">${esc(v.title||"Variation "+(i+1))}</b><input type="checkbox" data-varsel="${i}" ${v.sel?"checked":""} style="width:18px;height:18px;accent-color:var(--accent2)"></label><button type="button" class="btn bad" data-a="vardel" data-i="${i}" title="Delete: Claude won't suggest anything like this again" style="padding:2px 8px;font-size:12px;flex:none">✕</button></div>
         ${v.why?`<p class="note" style="margin:4px 0">${esc(v.why)}</p>`:""}
         ${VAR_KEYS.map(([k,lab])=>`<label class="f" style="margin-top:6px;font-size:12px">${lab}<textarea id="var-${k}-${i}-${v.v||0}" data-varedit="${i}" data-k="${k}" style="min-height:40px;font-size:13px" placeholder="Same as the original">${esc((v.changes||{})[k]||"")}</textarea></label>`).join("")}
         <label class="f" style="margin-top:6px;font-size:12px">Script<textarea id="var-script-${i}-${v.v||0}" data-varedit="${i}" data-k="script" style="min-height:40px;font-size:13px" placeholder="Same as the original">${esc((v.changes||{}).script||"")}</textarea></label>
@@ -1483,6 +1483,10 @@ $("#main").addEventListener("click",e=>{
     case"mixtoggle":{const pr=P(S.concept.pid);if(!pr)return;S.concept.mix=S.concept.mix||{};const m=S.concept.mix[pr.id]||{ids:[],note:""};m.on=!m.on;if(m.on&&!m.ids.length){const c=(S.concept.design||{})[pr.id];if(c)m.ids=[c]}S.concept.mix[pr.id]=m;break}
     case"pickdesign":{const pr=P(S.concept.pid);if(!pr)return;const m=mixOf(pr);if(m){const mm=S.concept.mix[pr.id];mm.ids=mm.ids.includes(id)?mm.ids.filter(x=>x!==id):[...mm.ids,id];S.ui.needDesign=false;break}S.concept.design=S.concept.design||{};S.concept.design[pr.id]=id;S.ui.needDesign=false;toast("Videos will use design "+designOf(pr,id).name);break}
     case"varopen":S.ui.varOpen=true;S.ui.varFor=id||S.ui.varFor||null;S.ui.varKind=b.dataset.k||"hook";break;
+    case"vardel":{const x=varTarget(),pr=P(S.concept.pid);if(!x||!pr)return;const list=(x.vars||{})[pr.id]||[],i=+b.dataset.i,v=list[i];if(!v)return;
+      x.varsRejected=x.varsRejected||{};const rej=x.varsRejected[pr.id]=x.varsRejected[pr.id]||[];
+      rej.push({title:v.title||"",changes:Object.fromEntries(Object.entries(v.changes||{}).filter(([k,val])=>val).map(([k,val])=>[k,String(val).slice(0,160)]))});
+      list.splice(i,1);toast("Deleted. Claude won't suggest anything like it again");break}
     case"varvar":{const v=b.dataset.v,a=varVars();S.ui.varVars=a.includes(v)?a.filter(x=>x!==v):[...a,v];break}
     case"varclose":S.ui.varOpen=false;break;
     case"vargo":askVariations(varTarget(),true);break;
