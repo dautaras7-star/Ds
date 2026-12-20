@@ -455,6 +455,8 @@ product(p){
     <section class="step panel"><div class="step-h"><span class="k ${kitDone(p)===4?"done":""}">3</span><h3>Brand kit</h3><span class="note" style="margin-left:auto">${kitDone(p)} of 4 approved</span></div>
       <div class="kit">${kitItem("logo","Logo (socials)",mono)}${kitItem("collage","Photo collage",collage).replace(/<\/div>\s*$/,`<div class="row fill" style="margin-top:6px"><label class="btn cy">＋ More designs${(p.designs||[]).length?` (${(p.designs||[]).length+1} total)`:""}<input type="file" accept="image/*" multiple data-dzbulk="1" style="display:none"></label></div><div class="note" style="margin-top:4px">Product comes in several designs? Pick their collages here (hold Ctrl for several). Or add plain photos per color under Designs / colors below.</div></div>`)}${kitItem("box","Box photo",box).replace(/<\/div>\s*$/,`<div class="row fill" style="margin-top:6px"><label class="btn cy">＋ More boxes${(p.designs||[]).some(d=>d.box)?` (${(p.designs||[]).filter(d=>d.box).length+1} total)`:""}<input type="file" accept="image/*" multiple data-boxbulk="1" style="display:none"></label></div><div class="note" style="margin-top:4px">One box per design. New boxes go to the designs that don't have one yet, in order. Or add plain photos per color under Designs / colors below.</div></div>`)}${kitItem("cover","Facebook cover",cover,"wide-asset")}</div>
       ${designsBlock(p)}
+      ${setsBlock(p,"boxes","Boxes","Different boxes for this product (e.g. Gift box, Plain box, Christmas box). Add photos of each and name it. In Concepts you pick which box a clip shows.","e.g. Gift box")}
+      ${setsBlock(p,"looks","Looks / states","Does the product change a lot, e.g. turned off vs on, folded vs open, day vs glowing? Add photos of each state and name it. Claude then shows the right state and the change between them.","e.g. Off, On / glowing")}
     </section>
     <section class="step panel"><div class="step-h"><h3>Final videos</h3><span class="note" style="margin-left:auto">Approved and upscaled hook + reveal combos</span></div>
       ${fins.length?`<div class="fgrid">${fins.map(g=>`<div class="vid"><div class="player" style="${bg(g)}">${vmedia(g)}<span class="play"></span><div class="p-info"><span>${g.dur} · 1080p</span></div>${g.drive?'<span class="status ok">In Drive</span>':""}</div><div class="lab">${glab(g)}</div></div>`).join("")}</div>`:'<p class="note">No finals yet. Make concepts for this product.</p>'}
@@ -659,6 +661,13 @@ function folderBar(kind,list){
     ${S.ui.newFolder===kind?`<input type="text" id="nf-${kind}" placeholder="Folder name" style="max-width:180px;padding:5px 10px"><button class="btn pri" data-a="foldsave" data-k="${kind}" style="padding:4px 10px;font-size:12px">Save</button><button class="btn" data-a="foldcancel" style="padding:4px 10px;font-size:12px">Cancel</button>`:`<button class="btn" data-a="foldnew" data-k="${kind}" style="padding:4px 10px;font-size:12px">＋ New folder</button>`}
     ${cur&&cur!=="__none"?`<button class="btn" data-a="foldren" data-k="${kind}" style="padding:4px 10px;font-size:12px">Rename</button><button class="btn bad" data-a="folddel" data-k="${kind}" style="padding:4px 10px;font-size:12px">${S.ui.foldDel===kind+cur?"Click again (cards stay, just unsorted)":"Delete folder"}</button>`:""}</div>`;
 }
+function setsBlock(p,key,title,help,ph){
+  const sets=p[key]||[];
+  const card=st=>`<div class="lcard" style="display:block;min-width:0"><div class="row" style="flex-wrap:nowrap;gap:8px"><input type="text" data-setname="${key}|${st.id}" value="${esc(st.name||"")}" placeholder="${ph}" style="font-weight:600"><button class="btn bad" data-a="setdel" data-k="${key}" data-id="${st.id}" style="font-size:12px;padding:4px 10px;flex:none">${S.ui.setDel===st.id?"Sure?":"Delete"}</button></div>
+    <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">${(st.photos||[]).map((f,i)=>`<div style="position:relative;width:58px;height:58px;border-radius:8px;overflow:hidden;background:var(--panel2)"><img src="${media(f)}" alt="" style="width:100%;height:100%;object-fit:cover"><button data-a="setphdel" data-k="${key}" data-id="${st.id}" data-i="${i}" title="Remove" style="position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:50%;border:0;background:#000b;color:#fff;font-size:12px;cursor:pointer;line-height:20px;padding:0">×</button></div>`).join("")}<label class="btn" style="width:58px;height:58px;display:grid;place-items:center;font-size:20px;padding:0" title="Add photos (pick several)">＋<input type="file" accept="image/*" multiple data-setadd="${key}|${st.id}" style="display:none"></label></div></div>`;
+  return `<div style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px"><div class="row" style="justify-content:space-between"><div style="min-width:0"><b>${title}</b><div class="note" style="margin:2px 0 0">${help}</div></div><label class="btn pri" style="flex:none">＋ New from photos<input type="file" accept="image/*" multiple data-setnew="${key}" style="display:none"></label></div>
+    ${sets.length?`<div class="lgrid" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr));margin-top:10px">${sets.map(card).join("")}</div>`:""}</div>`;
+}
 function designsBlock(p){
   const all=[{id:"main",name:p.mainDesign||"1",file:(p.art||{}).collage||"",photos:p.photos||[],boxes:[...(p.boxPhotos||[])],main:true},...(p.designs||[]).map(d=>({...d,photos:d.photos||[],boxes:[...(d.boxes||[]),...(d.box?[d.box]:[])]}))];
   const strip=(d,kind,list)=>`<div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap">${list.map((f,i)=>`<div style="position:relative;width:58px;height:58px;border-radius:8px;overflow:hidden;background:var(--panel2)"><img src="${media(f)}" alt="" style="width:100%;height:100%;object-fit:cover"><button data-a="dzphdel" data-id="${d.id}" data-kind="${kind}" data-i="${i}" title="Remove" style="position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:50%;border:0;background:#000b;color:#fff;font-size:12px;cursor:pointer;line-height:20px;padding:0">×</button></div>`).join("")}<label class="btn" style="width:58px;height:58px;display:grid;place-items:center;font-size:20px;padding:0" title="Add ${kind==="photos"?"product":"box"} photos (pick several)">＋<input type="file" accept="image/*" multiple data-dzadd${kind==="photos"?"ph":"bx"}="${d.id}" style="display:none"></label></div>`;
@@ -670,7 +679,13 @@ function designsBlock(p){
   return `<div style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px"><div class="row" style="justify-content:space-between"><div><b>Designs / colors</b><div class="note" style="margin:2px 0 0">One card per color or design. Add 4–5 product photos and the box photos for each and name it (no collage needed). When you generate, the app asks which one to use.</div></div><div class="row" style="gap:6px"><label class="btn pri">＋ New design from photos<input type="file" accept="image/*" multiple data-dznew="1" style="display:none"></label><button class="btn" data-a="dzadd">＋ Empty design</button></div></div>
     <div class="lgrid" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr));margin-top:10px">${all.map(card).join("")}</div></div>`;
 }
-function designPicker(pr){
+function designPicker(pr){return designPicker0(pr)+extraPickers(pr)}
+function extraPickers(pr){
+  if(!pr)return "";let h="";const bx=(pr.boxes||[]).filter(b=>(b.photos||[]).length),lk=(pr.looks||[]).filter(l=>(l.photos||[]).length);
+  if(bx.length){const c=boxChoice(pr);h+=`<div style="margin-top:10px"><div class="note" style="margin:0 0 6px">Box in the videos</div><div class="opts">${[["auto","Auto"],["none","No box"],...bx.map(b=>[b.id,b.name])].map(([id,n])=>{const b=bx.find(x=>x.id===id);return `<button class="chip" aria-pressed="${c===id}" data-a="pickbox" data-id="${id}" style="display:inline-flex;align-items:center;gap:6px">${b?`<img src="${media(b.photos[0])}" alt="" style="width:26px;height:26px;border-radius:6px;object-fit:cover">`:""}${esc(n)}</button>`}).join("")}</div></div>`}
+  if(lk.length){const c=looksChoice(pr);h+=`<div style="margin-top:10px"><div class="note" style="margin:0 0 6px">Looks / states to show (tick the ones this video needs)</div><div class="opts">${lk.map(l=>`<button class="chip" aria-pressed="${c.includes(l.id)}" data-a="picklook" data-id="${l.id}" style="display:inline-flex;align-items:center;gap:6px">${c.includes(l.id)?"☑":"☐"} <img src="${media(l.photos[0])}" alt="" style="width:26px;height:26px;border-radius:6px;object-fit:cover">${esc(l.name)}</button>`).join("")}</div></div>`}
+  return h}
+function designPicker0(pr){
   const ds=designsOf(pr);if(ds.length<2)return "";const cur=designChoice(pr),need=S.ui.needDesign&&!cur,m=mixOf(pr);
   const on=id=>m?m.ids.includes(id):id===cur;
   return `<div style="margin-top:10px${need?";padding:10px;border:1px solid var(--warn);border-radius:12px":""}"><div class="row" style="justify-content:space-between;margin:0 0 6px"><div class="note" style="margin:0;${need?"color:var(--warn)":""}">${need?(m?"Pick at least 2 designs to mix":"Which design should the videos use?"):m?"Designs in the same video (tick several)":"Design for the videos"}</div><button type="button" class="btn ${m?"cy":""}" data-a="mixtoggle" style="padding:3px 10px;font-size:12px">${m?"✓ Mixing several in one video":"Mix several in one video"}</button></div>
@@ -708,7 +723,7 @@ const LIVE={
     g.history=g.history||[];if(!g.history.length&&g.video)g.history.push({v:1,video:g.video,prompt:g.prompt||"",job_id:g.job_id||"",note:"",at:Date.now()});
     g.fixNotes=fixNotesOf(g);g.fixNotes.push({note,at:Date.now(),v:(g.history||[]).length+1});g.fix=note;g.st="fixing";S.ui.fixOpen=null;g.started=Date.now();g.stuck=false;
     const hx=S.hooks.find(h=>h.name===g.hook),rx=S.reveals.find(h=>h.name===g.reveal);
-    g.jobId=runJob("fix",`Fix v${g.history.length+1} · ${g.hook||g.reveal}`,{product:productInfo(pr,g.design||"main"),hook:g.hook?{name:g.hook,desc:hx?hx.desc:(g.ownDesc||""),clip:hx?hx.clip||"":"",spec:hx?hx.spec||null:(g.ownSpec||null)}:null,reveal:g.reveal?{name:g.reveal,desc:rx?rx.desc:(g.ownDesc||""),clip:rx?rx.clip||"":"",spec:rx?rx.spec||null:(g.ownSpec||null)}:null,
+    g.jobId=runJob("fix",`Fix v${g.history.length+1} · ${g.hook||g.reveal}`,{product:productInfo(pr,g.design||"main",{box:g.boxSel,looks:g.looksSel}),hook:g.hook?{name:g.hook,desc:hx?hx.desc:(g.ownDesc||""),clip:hx?hx.clip||"":"",spec:hx?hx.spec||null:(g.ownSpec||null)}:null,reveal:g.reveal?{name:g.reveal,desc:rx?rx.desc:(g.ownDesc||""),clip:rx?rx.clip||"":"",spec:rx?rx.spec||null:(g.ownSpec||null)}:null,
       changes:g.changes||{},engine:g.engine,source:pr.url||"",note,
       resume_session:g.session||"",previous_video:g.video||"",previous_prompt:g.prompt||"",previous_job_id:g.job_id||"",
       history:g.history.map(h=>({version:h.v,note:h.note,prompt:h.prompt,job_id:h.job_id})),
@@ -876,7 +891,7 @@ function nextBusy(g){return Object.values(JOBS).some(j=>j.type==="nextclips"&&j.
 function askNext(g){
   const pr=P(g.pid);g.nextIdeas=g.nextIdeas||[];
   if(MODE==="live"&&window.studio){
-    const id=runJob("nextclips","Next clips · "+(g.hook||g.reveal),{product:productInfo(pr,g.design||"main"),clip:{name:g.hook||g.reveal,prompt:g.prompt||"",video:g.video||"",history:(g.history||[]).map(h=>h.note).filter(Boolean),planned_next:(g.changes&&g.changes.next_clip)||""},known:g.nextIdeas.map(i=>i.title),count:6},r=>{if(r.ok)g.nextIdeas.push(...(r.ideas||[]).map(i=>({...i,sel:false})))});
+    const id=runJob("nextclips","Next clips · "+(g.hook||g.reveal),{product:productInfo(pr,g.design||"main",{box:g.boxSel,looks:g.looksSel}),clip:{name:g.hook||g.reveal,prompt:g.prompt||"",video:g.video||"",history:(g.history||[]).map(h=>h.note).filter(Boolean),planned_next:(g.changes&&g.changes.next_clip)||""},known:g.nextIdeas.map(i=>i.title),count:6},r=>{if(r.ok)g.nextIdeas.push(...(r.ideas||[]).map(i=>({...i,sel:false})))});
     JOBS[id].gid=g.id;
   }else{S.ui.nextBusy=g.id;later(1200,()=>{S.ui.nextBusy=null;g.nextIdeas.push(
     {type:"unboxing",title:"Unboxing on the couch",description:"Same mom and kid on the living-room couch at home, tearing open the box, kid gasps when the pajamas appear",setting:"Living room couch, evening, warm lamps",people:"Same mom and kid as part 1",length:"6s"},
@@ -912,10 +927,10 @@ function nextModal(){
 function genPart(parent,idea,order,extra){
   const pr=P(parent.pid);
   parent.story=parent.story||parent.id;parent.part=parent.part||1;
-  const g={id:uid(),pid:parent.pid,hook:idea.title,reveal:"",engine:parent.engine==="MAGI-2"?"MAGI-2":"Seedance",dur:"…",cr:0,bg:"",bgc:G("#1d1d2b","#121218"),st:"generating",story:parent.story,part:order,parentId:parent.id,idea,design:parent.design||"main",designName:parent.designName||"",retryPart:{parent:{id:parent.id,pid:parent.pid,prompt:parent.prompt||"",video:parent.video||"",story:parent.story,part:parent.part,design:parent.design,designName:parent.designName},idea,order,extra:extra||{}}};
+  const g={id:uid(),pid:parent.pid,hook:idea.title,reveal:"",engine:parent.engine==="MAGI-2"?"MAGI-2":"Seedance",dur:"…",cr:0,bg:"",bgc:G("#1d1d2b","#121218"),st:"generating",story:parent.story,part:order,parentId:parent.id,idea,boxSel:parent.boxSel,looksSel:parent.looksSel,design:parent.design||"main",designName:parent.designName||"",retryPart:{parent:{id:parent.id,pid:parent.pid,prompt:parent.prompt||"",video:parent.video||"",story:parent.story,part:parent.part,design:parent.design,designName:parent.designName},idea,order,extra:extra||{}}};
   S.gens.unshift(g);g.started=Date.now();
   if(MODE==="live"&&window.studio){
-    g.jobId=runJob("generate",`Part ${order} · ${idea.title}`,{product:productInfo(pr,parent.design||"main"),hook:{name:idea.title,desc:idea.description,spec:{type:"Story part",description:idea.description,location:idea.setting||"",who:idea.people||"",length:idea.length||""}},reveal:null,engine:g.engine,
+    g.jobId=runJob("generate",`Part ${order} · ${idea.title}`,{product:productInfo(pr,parent.design||"main",{box:parent.boxSel,looks:parent.looksSel}),hook:{name:idea.title,desc:idea.description,spec:{type:"Story part",description:idea.description,location:idea.setting||"",who:idea.people||"",length:idea.length||""}},reveal:null,engine:g.engine,
       continuity:{part:order,previous_prompt:parent.prompt||"",previous_video:parent.video||"",same_people:true,new_setting:idea.setting||"",note:"Same people (faces, age, hair, clothes) as the previous part, in a different place. No start frame. Clearly a new scene."},
       changes:extra||{},maxCredits:(SETTINGS&&+SETTINGS.maxCreditsPerVideo)||150},r=>{
       if(r.ok){Object.assign(g,{st:"ready",video:r.video,job_id:r.job_id,prompt:r.prompt||"",dur:r.duration||"0:06",cr:r.credits||0,session:r._session||"",res:r.resolution||"",unlim:!!r.unlimited});addCredits(r.credits||0)}else Object.assign(g,{st:"failed",err:r.error||"Unknown error",retryPart:{parent:{id:parent.id,pid:parent.pid,prompt:parent.prompt||"",video:parent.video||"",story:parent.story,part:parent.part,design:parent.design,designName:parent.designName},idea,order,extra:extra||{}}})});
@@ -939,7 +954,16 @@ async function checkJoin(g){
 }
 function shortSpec(t){if(!t)return "1080p";const m=String(t).match(/(\d{3,4}p|2K|4K)[^·]*(·\s*\d+\s*FPS)?/i);return m?m[0].trim():"1080p"}
 function glab(g){return (g.story?`<span class="pill pk" style="margin-bottom:3px;display:inline-block">Story · part ${g.part||1}</span> `:"")+(g.designName&&designsOf(P(g.pid)).length>1?`<span class="pill cy" style="margin-bottom:3px;display:inline-block">Design ${esc(g.designName)}</span>`:"")+(g.story||g.designName?"<br>":"")+(g.hook&&g.reveal?`<b>${esc(g.hook)}</b>+ ${esc(g.reveal)}`:g.hook?`<b>${esc(g.hook)}</b>Hook`:`<b>${esc(g.reveal)}</b>Reveal`)}
-function productInfo(pr,did){if(did===undefined)did=designChoice(pr);const D=designOf(pr,did),multi=designsOf(pr).length>1;
+function boxChoice(p){const c=(S.concept.box||{})[p.id]||"auto";return c==="auto"||c==="none"||(p.boxes||[]).some(b=>b.id===c)?c:"auto"}
+function looksChoice(p){const all=(p.looks||[]).filter(l=>(l.photos||[]).length);const c=(S.concept.looks||{})[p.id];return c?all.filter(l=>c.includes(l.id)).map(l=>l.id):all.map(l=>l.id)}
+function productInfo(pr,did,sel){const info=productInfoBase(pr,did);sel=sel||{};
+  const bc=sel.box||boxChoice(pr),lc=sel.looks||looksChoice(pr);
+  if(bc==="none"){info.box="";info.box_photos=[];info.no_box=true;info.refs=info.refs.filter(r=>r!==(designOf(pr,did)||{}).box&&!((designOf(pr,did)||{}).boxes||[]).includes(r))}
+  else if(bc!=="auto"){const B=(pr.boxes||[]).find(b=>b.id===bc);if(B&&(B.photos||[]).length){const D=designOf(pr,did)||{};info.refs=info.refs.filter(r=>r!==D.box&&!(D.boxes||[]).includes(r));info.box=B.photos[0];info.box_photos=B.photos.slice();info.box_name=B.name;info.refs=[...info.refs,...B.photos.slice(0,2)]}}
+  const L=(pr.looks||[]).filter(l=>lc.includes(l.id)&&(l.photos||[]).length);
+  if(L.length){info.looks=L.map(l=>({name:l.name,photos:l.photos}));info.looks_note="The product has different looks/states (e.g. off vs on). Each look's photos show exactly how it looks in that state; show the product in the state each moment needs, and make the change between states match these photos.";info.refs=[...new Set([...info.refs,...L.flatMap(l=>l.photos.slice(0,2))])]}
+  return info}
+function productInfoBase(pr,did){if(did===undefined)did=designChoice(pr);const D=designOf(pr,did),multi=designsOf(pr).length>1;
   return {name:pr.name,from:pr.from,description:pr.desc||"",niche:pr.niche||"",variation:pr.variation||"",supplier:pr.supplier||"",
     instagram:(pr.social||{}).instagram||"",tiktok:(pr.social||{}).tiktok||"",color:pr.color||"",
     photos:D&&D.id!=="main"&&D.photos.length?D.photos:(pr.photos||[]),box_photos:D?D.boxes:[],logo:(pr.art||{}).logo||"",box:(D&&(D.box||D.boxes[0]))||"",collage:D&&D.id!=="main"?(D.file||""):((pr.art||{}).collage||""),cover:(pr.art||{}).cover||"",design:D&&D.mix?{mix:true,name:D.name,how:((S.concept.mix||{})[pr.id]||{}).note||"",designs:D.mix.map(x=>({name:x.name,collage:x.file||"",photos:x.photos,box_photos:x.boxes})),note:"SEVERAL designs of this product appear together in ONE video, as described in `how`. Each one must match its own photos exactly (never blend their colors or prints). Use every listed design."}:multi&&D?{name:D.name,collage:D.file,photos:D.photos,box_photos:D.boxes,note:"This product comes in several designs/colors. Use ONLY this design: the product in the video must look exactly like its photos (and collage if there is one). Ignore how other designs look."}:null,
@@ -1160,12 +1184,12 @@ function genOne(x,kind,engine,changes){changes=changes||{};
   if(MODE==="live"&&!window.studio){toast("Live mode only works in the desktop app");return false}
   const did=designChoice(pr);if(!did){toast(mixOf(pr)?"Tick at least 2 designs to mix in one video":`${pr.name} has ${designsOf(pr).length} designs. Pick which design to use first`);S.ui.needDesign=true;render();return false}
   const isHook=kind==="hook";
-  const g={id:uid(),pid:pr.id,hook:isHook?x.name:"",reveal:isHook?"":x.name,engine,changes,ownSpec:x.spec||null,ownDesc:x.desc||"",design:did,designName:designOf(pr,did).name,retry:{x:{...x},kind,engine,changes},dur:"…",cr:0,bg:"",bgc:G("#1d1d2b","#121218"),st:"generating"};
+  const g={boxSel:boxChoice(pr),looksSel:looksChoice(pr),id:uid(),pid:pr.id,hook:isHook?x.name:"",reveal:isHook?"":x.name,engine,changes,ownSpec:x.spec||null,ownDesc:x.desc||"",design:did,designName:designOf(pr,did).name,retry:{x:{...x},kind,engine,changes},dur:"…",cr:0,bg:"",bgc:G("#1d1d2b","#121218"),st:"generating"};
   S.gens.unshift(g);S.ui.genFor=null;
   if(MODE==="live"){
     if(!window.studio){toast("Live mode only works in the desktop app");return}
     const clip={name:x.name,desc:x.desc,fits:x.fits,url:x.url||"",clip:x.clip||"",spec:x.spec||null,analysis:x.analysis||null};
-    g.started=Date.now();g.jobId=runJob("generate",`${isHook?"Hook":"Reveal"} · ${x.name} · ${engine}`,{product:productInfo(pr,did),hook:isHook?clip:null,reveal:isHook?null:clip,engine,changes,source:x.clip||x.url||pr.url||"",maxCredits:(SETTINGS&&+SETTINGS.maxCreditsPerVideo)||150},r=>{
+    g.started=Date.now();g.jobId=runJob("generate",`${isHook?"Hook":"Reveal"} · ${x.name} · ${engine}`,{product:productInfo(pr,did,{box:g.boxSel,looks:g.looksSel}),hook:isHook?clip:null,reveal:isHook?null:clip,engine,changes,source:x.clip||x.url||pr.url||"",maxCredits:(SETTINGS&&+SETTINGS.maxCreditsPerVideo)||150},r=>{
       if(r.ok){Object.assign(g,{st:"ready",video:r.video,job_id:r.job_id,prompt:r.prompt||"",dur:r.duration||"0:15",cr:r.credits||0,session:r._session||"",res:r.resolution||"",unlim:!!r.unlimited});addCredits(r.credits||0)}else Object.assign(g,{st:"failed",err:r.error||"Unknown error",retry:{x:{...x},kind,engine,changes}})});
   }else{addCredits(72);later(3500,()=>{g.st="ready";g.dur="0:12";g.cr=72;g.bg=pr.img||IMG.v4})}
   toast(`Generating ${isHook?"hook":"reveal"} with ${engine}`);return true;
@@ -1463,6 +1487,8 @@ $("#main").addEventListener("click",e=>{
     case"ownclip":{S.ui.ownClip=true;const pr=P(S.concept.pid);if(pr&&!pr.sugg)askSugg(pr,null);break}
     case"kitdel":{const k=b.dataset.k;if(S.ui.kitDel!==k){S.ui.kitDel=k;setTimeout(()=>{if(S.ui.kitDel===k){S.ui.kitDel=null;render()}},4000);break}
       S.ui.kitDel=null;p.art=p.art||{};delete p.art[k];p.kit[k]="todo";toast("Deleted. Press Create or Upload to make a new one");break}
+    case"setphdel":{const st=(p[b.dataset.k]||[]).find(x=>x.id===id);if(st){st.photos.splice(+b.dataset.i,1);toast("Removed")}break}
+    case"setdel":{if(S.ui.setDel!==id){S.ui.setDel=id;setTimeout(()=>{if(S.ui.setDel===id){S.ui.setDel=null;render()}},4000);break}S.ui.setDel=null;p[b.dataset.k]=(p[b.dataset.k]||[]).filter(x=>x.id!==id);toast("Deleted");break}
     case"dzphdel":{const kind=b.dataset.kind,i=+b.dataset.i;if(id==="main"){const arr=kind==="photos"?(p.photos=p.photos||[]):(p.boxPhotos=p.boxPhotos||[]);arr.splice(i,1)}else{const d=(p.designs||[]).find(x=>x.id===id);if(!d)return;if(kind==="photos")(d.photos=d.photos||[]).splice(i,1);else{const bx=[...(d.boxes||[]),...(d.box?[d.box]:[])];bx.splice(i,1);d.boxes=bx;d.box=""}}toast("Removed");break}
     case"dzcoldel":{e.preventDefault();const d=(p.designs||[]).find(x=>x.id===id);if(d){d.file="";toast("Collage removed")}break}
     case"dzcolview":{e.preventDefault();const d=id==="main"?{file:(p.art||{}).collage}:(p.designs||[]).find(x=>x.id===id);if(d&&d.file)window.open(media(d.file));return}
@@ -1480,6 +1506,8 @@ $("#main").addEventListener("click",e=>{
       else{if(fs.includes(v)){toast("That folder already exists");return}fs.push(v);toast("Folder made. Move cards into it with the Folder menu")}
       S.ui.fold=S.ui.fold||{};S.ui.fold[k]=v;S.ui.newFolder=null;S.ui.foldRen=null;break}
     case"folddel":{const k=b.dataset.k,f=curFolder(k);if(!f)return;if(S.ui.foldDel!==k+f){S.ui.foldDel=k+f;break}S.ui.foldDel=null;S.folders[k]=foldersOf(k).filter(x=>x!==f);(k==="hook"?S.hooks:S.reveals).forEach(x=>{if(x.folder===f)delete x.folder});S.ui.fold[k]="";toast("Folder deleted, its cards are now unsorted");break}
+    case"pickbox":{const pr=P(S.concept.pid);if(!pr)return;S.concept.box=S.concept.box||{};S.concept.box[pr.id]=id;break}
+    case"picklook":{const pr=P(S.concept.pid);if(!pr)return;S.concept.looks=S.concept.looks||{};const cur=looksChoice(pr);S.concept.looks[pr.id]=cur.includes(id)?cur.filter(x=>x!==id):[...cur,id];break}
     case"mixtoggle":{const pr=P(S.concept.pid);if(!pr)return;S.concept.mix=S.concept.mix||{};const m=S.concept.mix[pr.id]||{ids:[],note:""};m.on=!m.on;if(m.on&&!m.ids.length){const c=(S.concept.design||{})[pr.id];if(c)m.ids=[c]}S.concept.mix[pr.id]=m;break}
     case"pickdesign":{const pr=P(S.concept.pid);if(!pr)return;const m=mixOf(pr);if(m){const mm=S.concept.mix[pr.id];mm.ids=mm.ids.includes(id)?mm.ids.filter(x=>x!==id):[...mm.ids,id];S.ui.needDesign=false;break}S.concept.design=S.concept.design||{};S.concept.design[pr.id]=id;S.ui.needDesign=false;toast("Videos will use design "+designOf(pr,id).name);break}
     case"varopen":S.ui.varOpen=true;S.ui.varFor=id||S.ui.varFor||null;S.ui.varKind=b.dataset.k||"hook";break;
@@ -1565,6 +1593,11 @@ $("#main").addEventListener("change",async e=>{
     if(did==="main"){if(isPh){p.photos=[...(p.photos||[]),...files];if(!p.img&&p.photos[0])p.img=media(p.photos[0])}else p.boxPhotos=[...(p.boxPhotos||[]),...files]}
     else{const d=(p.designs||[]).find(x=>x.id===did);if(!d)return;if(isPh)d.photos=[...(d.photos||[]),...files];else d.boxes=[...(d.boxes||[]),...files]}
     toast(`Added ${files.length} ${isPh?"product":"box"} photo${files.length===1?"":"s"}`);render();return}
+  if(t.dataset&&t.dataset.setname){const p=P(S.ui.prod);const [k,sid]=t.dataset.setname.split("|");const st=p&&(p[k]||[]).find(x=>x.id===sid);if(st){st.name=t.value.trim()||st.name;save()}return}
+  if(t.dataset&&(t.dataset.setadd||t.dataset.setnew)&&t.files&&t.files.length){const p=P(S.ui.prod);if(!p)return;const files=[];for(const f of [...t.files]){try{files.push(await saveFile(f))}catch(e){toast("Couldn't save "+f.name)}}if(!files.length)return;
+    if(t.dataset.setnew){const k=t.dataset.setnew;p[k]=p[k]||[];p[k].push({id:uid(),name:(k==="boxes"?"Box ":"Look ")+(p[k].length+1),photos:files});toast(`Added with ${files.length} photo${files.length===1?"":"s"}. Give it a name`)}
+    else{const [k,sid]=t.dataset.setadd.split("|");const st=(p[k]||[]).find(x=>x.id===sid);if(st){st.photos=[...(st.photos||[]),...files];toast(`Added ${files.length} photo${files.length===1?"":"s"}`)}}
+    render();return}
   if(t.dataset&&t.dataset.dznew&&t.files&&t.files.length){const p=P(S.ui.prod);if(!p)return;p.designs=p.designs||[];const files=[];for(const f of [...t.files]){try{files.push(await saveFile(f))}catch(e){}}
     if(!files.length)return;p.designs.push({id:uid(),name:"Design "+(p.designs.length+2),photos:files,boxes:[],file:""});toast(`New design with ${files.length} photo${files.length===1?"":"s"}. Give it a name`);render();return}
   if(t.dataset&&t.dataset.dzbulk&&t.files&&t.files.length){const p=P(S.ui.prod);if(!p)return;p.designs=p.designs||[];let n=0;
